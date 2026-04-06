@@ -1,0 +1,10 @@
+{
+  "name": "docs_service",
+  "version": "1.0.0",
+  "main": "index.js",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^4.19.2",
+    "mongoose": "^8.23.0"
+  }
+}

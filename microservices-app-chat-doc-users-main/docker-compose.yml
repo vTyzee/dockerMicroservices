@@ -1,0 +1,88 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: appdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -prootpass --silent || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.runCommand({ ping: 1 }).ok\" | grep 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  user_service:
+    build: ./user_service
+    environment:
+      PORT: 3001
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: appdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  docs_service:
+    build: ./docs_service
+    environment:
+      PORT: 3002
+      MONGO_URI: mongodb://mongodb:27017/docdb
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  chat_service:
+    build: ./chat_service
+    environment:
+      PORT: 3003
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  bff_service:
+    build: ./bff_service
+    environment:
+      PORT: 3000
+      USERS_TARGET: http://user_service:3001
+      DOCS_TARGET: http://docs_service:3002
+      CHAT_TARGET: http://chat_service:3003
+    ports:
+      - "3000:3000"
+    depends_on:
+      - user_service
+      - docs_service
+      - chat_service
+
+volumes:
+  mysql_data:
+  mongo_data:

@@ -1,0 +1,10 @@
+{
+  "name": "chat_service",
+  "version": "1.0.0",
+  "main": "index.js",
+  "type": "commonjs",
+  "dependencies": {
+    "@redis/client": "^1.6.0",
+    "express": "^4.19.2"
+  }
+}
